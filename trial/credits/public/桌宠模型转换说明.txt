@@ -1,0 +1,13 @@
+YYB 式初音未来 v1.02 · 免费桌宠公开试玩版
+
+模型制作与设计　三目YYB／YYB
+模型原配布　https://bowlroll.net/file/52777
+初音未来／初音ミク　© Crypton Future Media, INC.
+
+桌宠制作组将原模型转换为 VRM 1.0，整理 T 姿势、人形骨骼、眼球、口型、眨眼与表情，重建双马尾、领带和裙摆的弹簧与碰撞。公开版另行填写了非商业使用及有条件分发的 VRM 元数据。
+
+使用本模型须遵守随附 YYB 原作者的日文、英文、中文说明和 Crypton Future Media 的角色使用指南。改造并免费分发时，请继续附上原作者的日文、英文说明和自己的改造说明，保留作者署名。原说明另有限制，包括禁止商业、政治、宗教、成人用途，以及将本模型部件移植到其他模型。
+
+本作品依据 Piapro Character License（PCL）使用 Crypton Future Media, INC. 的角色「初音ミク」。
+PCL　https://piapro.jp/license/pcl/summary
+角色使用指南　https://piapro.jp/license/character_guideline

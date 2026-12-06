@@ -1,0 +1,28 @@
+初音未来桌宠 · 免费公开试玩版
+
+角色和模型
+初音未来 © Crypton Future Media, INC.。本作依据 Piapro Character License 使用该角色。原模型由三目YYB／YYB 制作，桌宠制作组负责 VRM 转换、表情映射及弹簧碰撞。请连同模型目录里的三份原说明与《桌宠模型转换说明》保存和使用。
+角色条款　https://piapro.jp/license/pcl/summary
+角色使用指南　https://piapro.jp/license/character_guideline
+模型原配布　https://bowlroll.net/file/52777
+
+桌宠引擎
+Mate Engine，© 2025 Johnson Jason and contributors。引擎内置视听资源署名 Shiny。此版本基于 Public Release X3.3.0 系列，完整许可见 MateEngine-LICENSE.md。免费公开发布改版时，须按该许可公开完整的对应源码。内置引擎素材沿用原作者的使用条款。
+https://github.com/shinyflvre/Mate-Engine
+https://github.com/shinyflvre/Mate-Engine/blob/Public-Release-X3.3.0/LICENSE.md
+本版对应源码　https://github.com/ElPsyConGari/miku-desktop-pet
+
+试玩日语配音
+日语台词使用 HTS Voice “Mei” 合成。声音模型由 MMDAgent Project Team 发布，© 2009–2013 Nagoya Institute of Technology, Department of Computer Science，按 CC BY 3.0 使用。桌宠制作组编写中日台词，使用 Open JTalk 生成 79 段录音并制作字幕。Mei 是本次试玩选用的配音，和初音未来的官方声库音色有所区别。
+MMDAgent　https://www.mmdagent.jp/
+许可　https://creativecommons.org/licenses/by/3.0/
+
+乐器和音乐游戏
+本版钢琴、八音盒和吉他的单音由桌宠制作组以程序合成。演示歌曲的旋律、节奏、伴奏与键盘谱面同样由本项目制作。
+
+桌宠制作
+桌宠制作组为试玩版制作《青空练习曲》和《星灯拍手歌》、演示舞步及练习谱面，并在引擎上加入近距离视线跟随、摸头和四肢互动、中文气泡、礼物拿取、吉他演奏、双棒应援、单排键盘和四方向音乐游戏，以及 Windows 启动器和私人曲包导入。
+
+本地聊天
+Built with Llama. 随引擎使用的 Llama 3.2 模型由 Meta 提供。许可见 LLAMA 3.2 COMMUNITY LICENSE.txt 和 NOTICE.txt。
+https://www.llama.com/llama-downloads/
