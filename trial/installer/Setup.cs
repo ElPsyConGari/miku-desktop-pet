@@ -14,6 +14,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("初音桌宠安装器")]
 [assembly: AssemblyProduct("初音未来桌宠")]
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 
 sealed class Part
 {
@@ -64,6 +65,13 @@ sealed class Installer
     static string Hex(byte[] bytes)
     {
         return BitConverter.ToString(bytes).Replace("-","").ToLowerInvariant();
+    }
+
+    static string Extended(string absolute)
+    {
+        if(absolute.StartsWith(@"\\?\",StringComparison.Ordinal))return absolute;
+        if(absolute.StartsWith(@"\\",StringComparison.Ordinal))return @"\\?\UNC\"+absolute.Substring(2);
+        return @"\\?\"+absolute;
     }
 
     string ReadHash(FileStream file,long offset,long count)
@@ -135,9 +143,9 @@ sealed class Installer
                 string path=Path.GetFullPath(Path.Combine(stage,entry.FullName.Substring(prefix.Length)));
                 if(!path.StartsWith(root,StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("安装包文件目录有误。");
-                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                Directory.CreateDirectory(Extended(Path.GetDirectoryName(path)));
                 using(var input=entry.Open())
-                using(var output=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+                using(var output=new FileStream(Extended(path),FileMode.CreateNew,FileAccess.Write,FileShare.None)){
                     for(int n;(n=input.Read(buffer,0,Block))>0;){
                         output.Write(buffer,0,n);done+=n;Progress("正在解压初音桌宠",done,total);
                     }
@@ -156,7 +164,7 @@ sealed class Installer
         string marker=Path.Combine(target,".installed-sha256");
         if(File.Exists(exe) && File.Exists(marker) && File.ReadAllText(marker)==package.sha256)return exe;
         string cache=Path.Combine(folder,version+".download");
-        string stage=Path.Combine(folder,".install-"+Guid.NewGuid().ToString("N"));
+        string stage=Path.Combine(folder,".s-"+Guid.NewGuid().ToString("N").Substring(0,16));
         Directory.CreateDirectory(stage);
         try{
             long size=package.parts.Sum(p=>p.size);
@@ -181,7 +189,7 @@ sealed class Installer
             try{File.Delete(cache);}catch(IOException){ }
             return exe;
         }finally{
-            if(Directory.Exists(stage))Directory.Delete(stage,true);
+            if(Directory.Exists(stage))Directory.Delete(Extended(stage),true);
         }
     }
 }
@@ -265,6 +273,8 @@ static class Program
     [STAThread]
     static int Main(string[] args)
     {
+        AppContext.SetSwitch("Switch.System.IO.UseLegacyPathHandling",false);
+        AppContext.SetSwitch("Switch.System.IO.BlockLongPaths",false);
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         bool test=args.Length==2 && args[0]=="--prepare-only";
         try{

@@ -21,6 +21,8 @@ def test():
         with zipfile.ZipFile(archive, "w") as zip_out:
             zip_out.writestr(ARCHIVE_ROOT + "/启动初音桌宠.exe", b"sample launcher - never executed")
             zip_out.writestr(ARCHIVE_ROOT + "/MateEngine/示例.bin", payload)
+            long_asset = "MateEngine/" + "assets/" * 15 + "a" * 112 + ".bundle"
+            zip_out.writestr(ARCHIVE_ROOT + "/" + long_asset, b"Unity bundle path")
         state = {"mode": "interrupt"}
         requests = []
 
@@ -60,17 +62,20 @@ def test():
             directory = dest / ("v-test-" + digest[:12])
             def run():
                 result = subprocess.run([str(public / INSTALLER), "--prepare-only", str(dest)], timeout=50, capture_output=True)
+                state["last_error"] = result.stderr.decode("mbcs", errors="replace")
                 if result.returncode and not requests:
-                    raise AssertionError(result.stderr.decode(errors="replace"))
+                    raise AssertionError(state["last_error"])
                 return result.returncode
             assert run() == 1 and not directory.exists()
             state["mode"] = "corrupt"
             assert run() == 1 and not directory.exists()
             assert requests[-1][0].endswith(".002") and requests[-1][1] == 24000, requests
             state["mode"] = "good"
-            assert run() == 0
+            assert run() == 0, state["last_error"]
             assert not list(dest.glob("*.download"))
             assert (directory / "MateEngine/示例.bin").read_bytes() == payload
+            assert len(str(directory / long_asset)) > 260
+            assert (directory / long_asset).read_bytes() == b"Unity bundle path"
             assert (directory / ".installed-sha256").read_text() == digest
             assert len([r for r in requests if r[0].endswith(".001")]) == 1
         finally:
