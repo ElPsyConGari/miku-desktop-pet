@@ -57,6 +57,7 @@ internal static class TrialPlayerProbe
         var host=UnityEngine.Object.FindObjectsByType<MenuActions>(FindObjectsInactive.Exclude,FindObjectsSortMode.None)
             .First(v=>v.enabled && v.radialMenuObject && v.radialMenuObject.activeInHierarchy);
         var wheel=host.radialMenuObject.GetComponent<Xamin.CircleSelector>();
+        yield return CheckChat(wheel);
         wheel.Open();yield return new WaitForSecondsRealtime(.4f);
         var radial=wheel.GetButtonWithId("dances");
         if(!owner.contentObject.gameObject.activeInHierarchy)radial.ExecuteAction();
@@ -76,6 +77,7 @@ internal static class TrialPlayerProbe
             rows.Add(button);
         }
         Check(rows.Count==songs.Length,"row count "+rows.Count);
+        if(rows.Count==0)Check(owner.contentObject.parent.Find("Miku empty playlist")!=null,"empty playlist explains import");
         for(int i=0;i<rows.Count;i++){
             string id=tracks[i],sid="yyb:"+id;
             rows[i].onClick.Invoke();
@@ -100,9 +102,16 @@ internal static class TrialPlayerProbe
         Tap(board,"piano");yield return null;
         var piano=PetActions.Current.Piano;
         yield return Wait(()=>piano.Ready,45,"piano samples loaded");
-        Check(piano.Error=="" && piano.Open && piano.ConcertReady && piano.Score.title.Contains(TrialMedia.PianoTitle),"piano score "+piano.Score.title);
+        Check(piano.Error=="" && piano.Open && piano.ConcertReady==TrialMedia.HasPack && piano.Score.title.Contains(TrialMedia.PianoTitle),"piano score "+piano.Score.title);
         var keys=board.GetComponentsInChildren<DesktopPianoKey>().OrderBy(k=>k.transform.position.x).ToArray();
         Check(string.Concat(keys.Select(x=>x.name.Substring(x.name.Length-1)).ToArray())=="ASDFGHJ","seven piano keys");
+        if(!TrialMedia.HasPack){
+            Check(piano.Mode==PianoMode.Free && !piano.HasScore,"free piano without bundled score");
+            piano.PointerDown(0);Check(piano.LaneHeld(0),"free key can be played");piano.PointerUp();
+            Tap(board,"tab-games");yield return null;Tap(board,"dance-pad");yield return null;
+            Check(board.GetComponentsInChildren<Text>().Any(t=>t.text=="请先导入五首曲包"),"dancepad explains import");
+            Tap(board,"close");yield break;
+        }
         var note=piano.Target;
         int lane=PetPiano.Lane(note);
         Check(ChatVoiceProbe.Click((RectTransform)keys[lane].transform,.5f) && piano.Next==1,"first guided key "+note);
@@ -128,5 +137,25 @@ internal static class TrialPlayerProbe
             Check(pad.DanceTime(out music,out clock) && music==TrialMedia.PadTracks[i],"pad dance "+music);
         }
         Tap(board,"close");
+    }
+
+    static IEnumerator CheckChat(Xamin.CircleSelector wheel)
+    {
+        wheel.Open();yield return new WaitForSecondsRealtime(.4f);
+        var entry=wheel.GetComponentsInChildren<Xamin.Button>().First(b=>(b.id+" "+(b.image?b.image.name:"")).ToLowerInvariant().Contains("chat"));
+        entry.ExecuteAction();wheel.Close();yield return new WaitForSecondsRealtime(.6f);
+        var bot=UnityEngine.Object.FindObjectsByType<LLMUnitySamples.ChatBot>(FindObjectsInactive.Exclude,FindObjectsSortMode.None).First(b=>b.enabled && b.llmCharacter);
+        var field=bot.inputContainer.GetComponentInChildren<InputField>();
+        var native=bot.llmCharacter.llm;
+        Check(field && field.interactable && (!native || !native.started),"chat ready without native model");
+        var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+        var bubbles=(IList)typeof(LLMUnitySamples.ChatBot).GetField("chatBubbles",flags).GetValue(bot);
+        foreach(string text in new[]{"你好","晚安"}){
+            var count=bubbles.Count;
+            field.text=text;field.onSubmit.Invoke(text);
+            string expected=text=="你好"?"你好呀。":"晚安。";
+            yield return Wait(()=>bubbles.Count==count+2 && (string)bubbles[bubbles.Count-1].GetType().GetMethod("GetText").Invoke(bubbles[bubbles.Count-1],null)==expected,8,"native chat bubble: "+expected);
+        }
+        entry.ExecuteAction();yield return null;
     }
 }

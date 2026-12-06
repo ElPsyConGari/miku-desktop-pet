@@ -36,6 +36,7 @@ if($LASTEXITCODE){throw 'Profile linker compilation failed.'}
 foreach($file in 'Assembly-CSharp.dll','YYBDesktop.dll','undream.llmunity.Runtime.dll'){
     $inputDll=Join-Path $InputManagedDirectory $file
     if($file -eq 'YYBDesktop.dll' -and $AvatarLibrary){$inputDll=$AvatarLibrary}
-    & $linker $helper $inputDll (Join-Path $out $file)
+    $ui=if($AvatarLibrary){$AvatarLibrary}else{Join-Path $InputManagedDirectory 'YYBDesktop.dll'}
+    & $linker $helper $inputDll (Join-Path $out $file) $ui
     if($LASTEXITCODE){throw "Could not isolate $file"}
 }

@@ -18,11 +18,7 @@ MMDAgent　https://www.mmdagent.jp/
 许可　https://creativecommons.org/licenses/by/3.0/
 
 乐器和音乐游戏
-本版钢琴、八音盒和吉他的单音由桌宠制作组以程序合成。演示歌曲的旋律、节奏、伴奏与键盘谱面同样由本项目制作。
+本版钢琴、八音盒和吉他的单音由桌宠制作组以程序合成。
 
 桌宠制作
-桌宠制作组为试玩版制作《青空练习曲》和《星灯拍手歌》、演示舞步及练习谱面，并在引擎上加入近距离视线跟随、摸头和四肢互动、中文气泡、礼物拿取、吉他演奏、双棒应援、单排键盘和四方向音乐游戏，以及 Windows 启动器和私人曲包导入。
-
-本地聊天
-Built with Llama. 随引擎使用的 Llama 3.2 模型由 Meta 提供。许可见 LLAMA 3.2 COMMUNITY LICENSE.txt 和 NOTICE.txt。
-https://www.llama.com/llama-downloads/
+桌宠制作组在引擎上加入近距离视线跟随、摸头和四肢互动、中文气泡、礼物拿取、吉他演奏、双棒应援、单排键盘和四方向音乐游戏，以及 Windows 启动器和私人曲包导入。

@@ -80,7 +80,8 @@ static class MikuLauncher
     [STAThread]
     static int Main(string[] args)
     {
-        bool personal=Array.IndexOf(args,"--personal")>=0;
+        bool builtin=File.Exists(Path.Combine(Defaults,"builtin-five"));
+        bool personal=builtin || Array.IndexOf(args,"--personal")>=0;
         string userFolder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),personal?"YYB-Miku-Desktop-Personal":"YYB-Miku-Desktop-Trial");
         bool check=args.Length==2 && args[0]=="--check-package";
         bool prepare=args.Length==2 && args[0]=="--prepare-profile";
@@ -94,14 +95,14 @@ static class MikuLauncher
             if(issue!=null)throw new InvalidDataException(issue);
             if(prepare || preparePersonal){
                 string target=Path.GetFullPath(args[1]);Prepare(target);
-                if(preparePersonal)PersonalLibrary.Ensure(target);
+                if(preparePersonal && !builtin)PersonalLibrary.Ensure(target);
                 return 0;
             }
             bool first;
             using(var gate=new Mutex(true,personal?@"Local\YYB.Miku.Desktop.Personal":@"Local\YYB.Miku.Desktop.Trial",out first)){
                 if(!first)return 0;
                 Prepare(userFolder);
-                if(personal)PersonalLibrary.Ensure(userFolder);
+                if(personal && !builtin)PersonalLibrary.Ensure(userFolder);
                 var start=new ProcessStartInfo(Engine,"--datadir \""+userFolder+"\" -logFile \""+Path.Combine(userFolder,"桌宠运行.log")+"\""+(personal?" --yyb-personal":"")){
                     WorkingDirectory=Path.GetDirectoryName(Engine),UseShellExecute=false};
                 using(var player=Process.Start(start)){player.WaitForExit();return player.ExitCode;}

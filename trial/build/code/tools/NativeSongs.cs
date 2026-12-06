@@ -28,7 +28,7 @@ public static class NativeSongs
     }
     public static bool IsSongButton(Xamin.Button button)
     {
-        return button && button.id=="dances" && clips.Count>0;
+        return button && button.id=="dances";
     }
     public static bool IsLocal(string stable) { return Key(stable)!=null; }
     public static bool PlayerBusy {get{return player && player.IsPlaying;}}
@@ -87,7 +87,7 @@ public static class NativeSongs
     // The native list owns selection, search, transport and mods. Entries share its existing private record type.
     public static void AddToMenu(AvatarDanceHandler host,IList entries,IDictionary byTitle)
     {
-        player=host;
+        player=host;TrialMedia.ShowLibraryHint(host,entries.Count);
         if(catalog==null)Prepare(host);
         if(catalog==null || loading) return;
         var type=typeof(AvatarDanceHandler).GetNestedType("DanceEntry",BindingFlags.NonPublic);

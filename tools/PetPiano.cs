@@ -47,6 +47,7 @@ sealed class PetPiano
     public bool Open {get;private set;}
     public bool Ready {get{return loaded || Error!="";}}
     public bool ConcertReady {get{return accompaniment;}}
+    public bool HasScore {get{return Score!=null && Score.notes.Length>0;}}
     public bool Done {get;private set;}
     public bool Paused {get;private set;}
     public bool Tracing {get;private set;}
@@ -93,14 +94,16 @@ sealed class PetPiano
     IEnumerator Load(){
         string dir=Path.Combine(Application.streamingAssetsPath,"YYBPiano");
         try {
-            var score=JsonConvert.DeserializeObject<PianoScore>(File.ReadAllText(Path.Combine(dir,"patchwork.json")));
-            if(score==null || score.notes==null || score.notes.Length==0 || score.sections==null || score.sections.Length==0 || score.bpm<=0)
+            string scorePath=Path.Combine(dir,"patchwork.json");
+            var score=File.Exists(scorePath) ? JsonConvert.DeserializeObject<PianoScore>(File.ReadAllText(scorePath))
+                : new PianoScore{title="自由弹奏",bpm=120,notes=new int[0][],sections=new[]{0},names=new[]{"自由弹奏"}};
+            if(score==null || score.notes==null || score.sections==null || score.sections.Length==0 || score.bpm<=0)
                 throw new InvalidDataException("谱面为空");
             foreach(var n in score.notes)if(n.Length!=3 || n[2]<Low || n[2]>High)throw new InvalidDataException("琴键超出音域");
             Score=score;judged=new byte[score.notes.Length];
         } catch(Exception e){Error="曲谱未能载入";Debug.LogWarning("[YYB piano load] "+e.Message);}
         if(Error!=""){loading=false;yield break;}
-        for(int i=0;i<samples.Length+tines.Length+1;i++){
+        for(int i=0;i<samples.Length+tines.Length+(HasScore?1:0);i++){
             bool piano=i<samples.Length;
             int tine=i-samples.Length;
             bool box=tine>=0 && tine<tines.Length;
@@ -119,7 +122,7 @@ sealed class PetPiano
         loading=false;loaded=Error=="";
         if(loaded){
             if(Open)Begin(PianoMode.Practice,0);
-            Debug.Log("[YYB piano assets] notes="+Score.notes.Length+" phrases="+Score.sections.Length+" backing="+accompaniment.length);
+            Debug.Log("[YYB piano assets] notes="+Score.notes.Length+" phrases="+Score.sections.Length+" backing="+(accompaniment?accompaniment.length:0));
         }
     }
     public void Enter(){
@@ -138,13 +141,14 @@ sealed class PetPiano
     }
     void StopSound(){backing.Stop();ClearKeys();}
     public void Begin(PianoMode mode,int section){
+        if(!HasScore)mode=PianoMode.Free;
         if(!Open || !loaded || mode==PianoMode.Performance && !ConcertReady)return;
         StopSound();Mode=mode;Section=Mathf.Clamp(section,0,Score.sections.Length-1);
         first=Next=Score.sections[Section];Array.Clear(judged,0,judged.Length);
         Hits=Combo=0;Done=Paused=closingPhrase=false;ending=lastTouch=-10;startTime=Time.unscaledTime;
         var settings=SaveLoadHandler.Instance;
         velocity=(settings!=null && settings.data!=null?Mathf.Clamp01(settings.data.petVolume):1);
-        clock=TimeOf(Next);
+        clock=mode==PianoMode.Free?0:TimeOf(Next);
         if(mode==PianoMode.Performance){
             expectedStart=Section==0?0:Mathf.Max(0,clock-2.15f);clock=expectedStart;
             backing.clip=accompaniment;backing.volume=velocity*.62f;backing.time=clock;backing.Play();backingStarted=Time.unscaledTime;

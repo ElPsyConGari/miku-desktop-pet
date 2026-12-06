@@ -54,7 +54,7 @@ static class MusicImport
             }
         }
     }
-    static string Status() { return File.Exists(Active(root)) ? "当前曲库　个人五首曲包" : "当前曲库　内置原创示例曲"; }
+    static string Status() { return File.Exists(Active(root)) ? "当前曲库　个人五首曲包" : "当前曲库　尚未导入歌曲"; }
 
     [STAThread] static int Main(string[] args)
     {
@@ -67,7 +67,7 @@ static class MusicImport
             var status = new Label { Left = 20, Top = 17, Width = 380, Text = Status() };
             var hint = new Label { Left = 20, Top = 48, Width = 385, Height = 36, Text = "退出桌宠后选好曲库，下次打开就能播放。" };
             var import = new Button { Left = 20, Top = 99, Width = 180, Height = 35, Text = "选择五首曲包…" };
-            var restore = new Button { Left = 210, Top = 99, Width = 176, Height = 35, Text = "切回内置示例曲" };
+            var restore = new Button { Left = 210, Top = 99, Width = 176, Height = 35, Text = "停用当前曲包" };
             import.Click += async delegate {
                 using (var dialog = new OpenFileDialog { Title = "选择个人五首曲包", Filter = "初音桌宠曲包 (*.mikupack)|*.mikupack" }) {
                     if (dialog.ShowDialog(form) != DialogResult.OK) return;
@@ -79,7 +79,7 @@ static class MusicImport
                 }
             };
             restore.Click += delegate {
-                try { if (File.Exists(Active(root))) File.Delete(Active(root)); status.Text = Status(); hint.Text = "重新打开桌宠即可播放内置示例曲。"; }
+                try { if (File.Exists(Active(root))) File.Delete(Active(root)); status.Text = Status(); hint.Text = "重开桌宠后生效。需要时可以再次导入五首曲包。"; }
                 catch (Exception ex) { MessageBox.Show(form, ex.Message, title); }
             };
             form.Controls.AddRange(new Control[] { status, hint, import, restore });

@@ -23,9 +23,12 @@ def build():
     script = replace(script, "$managed = Join-Path $project", "$managed = Join-Path $ReferenceProject")
     script = "param([string]$ReferenceProject=$PSScriptRoot+'/..')\n" + script
     script = replace(script, "(Join-Path $PSScriptRoot 'Public.Release.X3.3.0-HOTFIX-1.zip')", "(Join-Path $ReferenceProject 'tools/Public.Release.X3.3.0-HOTFIX-1.zip')")
-    script = replace(script, "$interactionSources += Join-Path $PSScriptRoot 'PetPiano.cs'", "$interactionSources += Join-Path $PSScriptRoot 'TrialMedia.cs'\n$interactionSources += Join-Path $qa 'TrialPlayerProbe.cs'\n$interactionSources += Join-Path $PSScriptRoot 'PetPiano.cs'")
+    script = replace(script, "$interactionSources += Join-Path $PSScriptRoot 'PetPiano.cs'", "$interactionSources += Join-Path $PSScriptRoot 'TrialMedia.cs'\n$interactionSources += Join-Path $PSScriptRoot 'TrialChat.cs'\n$interactionSources += Join-Path $qa 'TrialPlayerProbe.cs'\n$interactionSources += Join-Path $PSScriptRoot 'PetPiano.cs'")
     sources = set(re.findall(r"'([\w.-]+\.cs)'", script))
     for name in sources:
+        if name == "TrialChat.cs":
+            shutil.copyfile(TRIAL / name, SRC / name)
+            continue
         if name == "TrialMedia.cs":
             shutil.copyfile(TRIAL / "src" / name, SRC / name)
             continue
@@ -47,6 +50,8 @@ def build():
             previous = ('vrm.Vrm.Meta.Name != "YYB Miku | Desktop Pet"' if name == "NearbyGaze.cs"
                         else 'vrm.Vrm.Meta.Name!="YYB Miku | Desktop Pet"')
             code = replace(code, previous, '!TrialMedia.MatchesAvatar(vrm.Vrm.Meta.Name)')
+        elif name == "PetChatLayout.cs":
+            code = replace(code, 'hint.text="输入消息…"', 'hint.text=TrialChat.Hint')
         elif name == "DeskDance.cs":
             code = replace(code, '{"mikumiku","mothergoose","senbonzakura","spider","coinlocker","romeo"}', 'TrialMedia.Tracks')
             code = replace(code, 'Application.streamingAssetsPath,"YYBDances"', 'TrialMedia.Folder("YYBDances")')
@@ -54,6 +59,8 @@ def build():
             code = replace(code, 'Path.Combine(project,"profile","music","playback.state")','Path.Combine(Application.persistentDataPath,"playback.state")')
         elif name == "NativeSongs.cs":
             code = replace(code, 'Path.GetFullPath(Path.Combine(Application.dataPath,"../../profile/music"))', 'TrialMedia.Music')
+            code = replace(code, 'button.id=="dances" && clips.Count>0', 'button.id=="dances"')
+            code = replace(code, 'player=host;', 'player=host;TrialMedia.ShowLibraryHint(host,entries.Count);')
         elif name in ("PetAudio.cs", "RomeoPerformance.cs"):
             folder = "YYBAudio" if name == "PetAudio.cs" else "YYBDances"
             code = replace(code, f'Path.Combine(Application.streamingAssetsPath,"{folder}")', f'TrialMedia.Folder("{folder}")')

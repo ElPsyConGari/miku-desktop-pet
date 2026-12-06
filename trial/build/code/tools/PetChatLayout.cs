@@ -93,7 +93,7 @@ public sealed class PetChatLayout : MonoBehaviour
         var value=Label(edit,"Message",originalFont,24,new Color32(24,45,54,255),TextAnchor.MiddleLeft);
         Fill(value.rectTransform,13,3,12,3);
         var hint=Label(edit,"Placeholder",originalFont,22,new Color32(69,96,106,255),TextAnchor.MiddleLeft);
-        Fill(hint.rectTransform,13,3,12,3);hint.text="输入消息…";
+        Fill(hint.rectTransform,13,3,12,3);hint.text=TrialChat.Hint;
         field.textComponent=value;field.placeholder=hint;field.lineType=InputField.LineType.SingleLine;
         field.interactable=true;field.customCaretColor=true;field.caretColor=new Color32(5,96,101,255);
         field.selectionColor=new Color32(73,188,185,110);

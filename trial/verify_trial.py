@@ -9,7 +9,7 @@ import subprocess
 import wave
 import zipfile
 
-PUBLIC=("trial-breeze","trial-lights")
+PUBLIC=()
 PERSONAL=("mikumiku","mothergoose","senbonzakura","spider","romeo")
 ASSETS="MateEngine/MateEngineX_Data/StreamingAssets/"
 DATA="MateEngine/MateEngineX_Data/"
@@ -112,10 +112,11 @@ def avatar(tree):
 
 def verify(path,edition,decoder,crc):
     with Tree(path) as tree:
-        private="pack.json" in tree.sizes
+        pack="pack.json" in tree.sizes
+        private=pack or "profile/builtin-five" in tree.sizes
         require(edition=="auto" or private==(edition=="personal"),"requested wrong edition")
-        prefix="" if private else ASSETS
-        music="music/" if private else "profile/music/"
+        prefix="" if pack else ASSETS
+        music="music/" if pack else "profile/music/"
         songs=tree.json(music+"playlist.json")
         ids=tuple(s["id"] for s in songs)
         require(ids==(PERSONAL if private else PUBLIC),"unexpected menu IDs: "+str(ids))
@@ -128,39 +129,41 @@ def verify(path,edition,decoder,crc):
             seconds=dance(tree,prefix+"YYBDances/"+key+".pose")
             # The private opening number finishes its authored pose before its short audio tail.
             require(abs(float(s["seconds"])-duration)<.65 and abs(seconds-duration)<(5 if key=="mikumiku" else .24),"duration mismatch: "+key)
-            if not private:
-                bpm,phase,offset=(160,48,.255) if key==PUBLIC[0] else (154,64,.205)
-                require(duration>offset+(phase+96)*60/bpm,"too short for 24-bar arcade chart: "+key)
             print(f"  {key}: audio {duration:.2f}s, motion {seconds:.2f}s")
-        score=tree.json(prefix+"YYBPiano/patchwork.json")
-        notes=score["notes"]
-        sections=score["sections"]
-        require(score["bpm"]>0 and sections==sorted(set(sections)) and sections[0]==0 and sections[-1]<len(notes),"invalid score sections")
-        require(all(len(n)==3 and n[0]>=0 and n[1]>0 and 48<=n[2]<=88 for n in notes) and all(a[0]<=b[0] for a,b in zip(notes,notes[1:])),"invalid piano note")
-        require(wav_len(tree,prefix+"YYBPiano/patchwork.wav")>notes[-1][0]/1000,"score exceeds backing")
+        notes=[]
+        if private:
+            score=tree.json(prefix+"YYBPiano/patchwork.json")
+            notes=score["notes"]
+            sections=score["sections"]
+            require(score["bpm"]>0 and sections==sorted(set(sections)) and sections[0]==0 and sections[-1]<len(notes),"invalid score sections")
+            require(all(len(n)==3 and n[0]>=0 and n[1]>0 and 48<=n[2]<=88 for n in notes) and all(a[0]<=b[0] for a,b in zip(notes,notes[1:])),"invalid piano note")
+            require(wav_len(tree,prefix+"YYBPiano/patchwork.wav")>notes[-1][0]/1000,"score exceeds backing")
+            tree.prefix(prefix+"YYBDances/romeo.performance",b"RMP1")
+            tree.prefix(prefix+"YYBDances/romeo-microphone.mesh",b"RMC1")
+        else:
+            require(not any(n.startswith(prefix+"YYBPiano/patchwork.") for n in tree.sizes),"unrequested piano song in public edition")
         for line in tree.json(prefix+"YYBAudio/互动台词.json"):
             require(line["ja"] and line["zh"],"missing bilingual dialogue")
             wav_len(tree,prefix+"YYBAudio/"+line["id"]+".wav")
         for pitch in "cdefgab":
             wav_len(tree,prefix+"YYBAudio/guitar-note-"+pitch+"4.wav")
-        if private:
+        if pack:
             require(tuple(tree.json("pack.json")["trackIds"])==ids,"wrong pack manifest")
-            tree.prefix("YYBDances/romeo.performance",b"RMP1")
-            tree.prefix("YYBDances/romeo-microphone.mesh",b"RMC1")
         else:
-            for name in ("启动初音桌宠.exe","导入曲包.exe","MateEngine/MateEngineX.exe","MateEngine/UnityPlayer.dll","MateEngine/MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll"):
+            if not private:
+                tree.prefix("导入曲包.exe",b"MZ")
+            for name in ("启动初音桌宠.exe","MateEngine/MateEngineX.exe","MateEngine/UnityPlayer.dll","MateEngine/MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll"):
                 tree.prefix(name,b"MZ")
             for name in ("Assembly-CSharp.dll","YYBDesktop.dll","MikuTrialPaths.dll","undream.llmunity.Runtime.dll"):
                 tree.prefix(DATA+"Managed/"+name,b"MZ")
-            for name in ("怎么玩.txt","profile/初音人设.txt","profile/settings.json","profile/曲包校验.txt","借物与许可/借物与制作.txt","借物与许可/内置示例曲.txt"):
+            for name in ("怎么玩.txt","profile/初音人设.txt","profile/settings.json","profile/曲包校验.txt","借物与许可/借物与制作.txt"):
                 tree.read(name,1)
             avatar(tree)
             llm=tree.json(ASSETS+"LLMManager.json")
-            require(llm["downloadOnStart"] is False,"chat requires initial download")
-            model=ASSETS+llm["modelEntries"][0]["filename"]
-            tree.prefix(model,b"GGUF")
-            require(tree.sizes[model]>100_000_000,"truncated local model")
-            tree.prefix(ASSETS+"undreamai-v1.2.5-llamacpp/windows-noavx/undreamai_windows-noavx.dll",b"MZ")
+            require(llm["downloadOnStart"] is False and llm["modelEntries"] == [],"chat model download configured")
+            require(not any(n.lower().endswith((".gguf", ".safetensors")) or
+                            any(p.startswith("undreamai-") and "llamacpp" in p for p in n.lower().split("/"))
+                            for n in tree.sizes), "bundled chat model or native inference backend")
             for name in ("actors","rest","items","steps","games","piano","dance-pad","arrow-0","arrow-1","arrow-2","arrow-3"):
                 tree.prefix(ASSETS+"YYBMenu/"+name+".png",b"\x89PNG")
             for name in ("guitar","lightstick","leek"):
@@ -174,7 +177,8 @@ def verify(path,edition,decoder,crc):
         if crc and tree.zip:
             bad=tree.zip.testzip()
             require(bad is None,"failed CRC: "+str(bad))
-        print(f"PASS {'personal music pack' if private else 'public player'}: {len(ids)} tracks, {len(notes)} piano notes, {len(tree.sizes)} files")
+        label="personal music pack" if pack else "five-song player" if private else "public player"
+        print(f"PASS {label}: {len(ids)} tracks, {len(notes)} piano notes, {len(tree.sizes)} files")
 
 
 if __name__=="__main__":
@@ -182,6 +186,6 @@ if __name__=="__main__":
     parser.add_argument("path",type=Path)
     parser.add_argument("--edition",choices=("auto","personal","public"),default="auto")
     parser.add_argument("--ffmpeg",help="Decode each audio track all the way to its end, using this executable.")
-    parser.add_argument("--crc",action="store_true",help="Read and check every ZIP entry, including the multi-GB model.")
+    parser.add_argument("--crc",action="store_true",help="Read and check every ZIP entry.")
     args=parser.parse_args()
     verify(args.path,args.edition,args.ffmpeg,args.crc)

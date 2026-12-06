@@ -118,7 +118,7 @@ public sealed partial class PetActionMenu
         Highlight(boxSound,g.MusicBox);Highlight(pianoSound,!g.MusicBox);
         boxSound.interactable=pianoSound.interactable=ready;
         for(int i=0;i<modes.Length;i++){
-            bool enabled=ready && (i!=(int)PianoMode.Performance || g.ConcertReady);
+            bool enabled=ready && (i==(int)PianoMode.Free || g.HasScore) && (i!=(int)PianoMode.Performance || g.ConcertReady);
             bool selected=i==(int)g.Mode;var btn=modes[i];var colors=btn.colors;
             Color normal=selected?CurrentColor:Rail;
             if(colors.normalColor!=normal || hadPianoReady!=ready){
@@ -145,7 +145,7 @@ public sealed partial class PetActionMenu
         string hint=g.Paused?"合奏已暂停":free?"可以同时按下多个键":g.Done?"演奏完成":
             next<0?(g.Next==g.Score.notes.Length?"尾奏":"听伴奏，准备接入"):
             "下一键　"+PetPiano.Letters[nextLane]+(concert?"　·　音条触线时弹":"　·　等你弹");
-        SetText(pianoHint,hint);
+        SetText(pianoHint,g.HasScore?hint:"导入五首曲包后可跟练、合奏");
         SetText(pianoScore,free?"":concert?"命中 "+g.Hits+"　连击 "+g.Combo:"已弹 "+g.Hits+" 个音");
         int register=free?g.Octave*2+(g.Sharps?1:0):0;
         for(int i=0;i<pianoKeys.Length;i++){

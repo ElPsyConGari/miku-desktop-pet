@@ -71,7 +71,7 @@ sealed class PetDancePad
     public float Clock {get;private set;}
     public readonly float[] Flash={-10,-10,-10,-10};
     public PetDancePad(Animator actor){source=actor.gameObject.AddComponent<AudioSource>();source.playOnAwake=false;source.loop=false;source.spatialBlend=0;}
-    public bool Ready {get{return NativeSongs.AudioFor("yyb:"+tracks[Song]);}}
+    public bool Ready {get{return Song<tracks.Length && NativeSongs.AudioFor("yyb:"+tracks[Song]);}}
     public void Enter(){Open=true;Select(Song,Expert);}
     public void Close(){if(!Open)return;source.Stop();source.clip=null;State=PadState.Select;Open=false;}
     public void Select(int song,bool expert){
@@ -79,6 +79,7 @@ sealed class PetDancePad
         for(int i=0;i<4;i++)Flash[i]=-10;
     }
     public void Play(){
+        if(tracks.Length==0)return;
         if(State==PadState.Paused){source.time=Clock;source.Play();State=PadState.Playing;return;}
         var clip=NativeSongs.AudioFor("yyb:"+tracks[Song]);if(!Open || !clip)return;
         Select(Song,Expert);source.clip=clip;
@@ -101,7 +102,7 @@ sealed class PetDancePad
         Flash[lane]=Time.unscaledTime;Chart.Press(lane,source.time);
     }
     public bool DanceTime(out string track,out float time){
-        track=tracks[Song];time=State==PadState.Playing?source.time:Clock;
+        track=Song<tracks.Length?tracks[Song]:null;time=State==PadState.Playing?source.time:Clock;
         return Open && (State==PadState.Playing || State==PadState.Paused);
     }
 }

@@ -38,6 +38,12 @@ public sealed partial class PetActionMenu
     }
     void DrawPad(){
         var g=owner.Pad;var c=g.Chart;if(!padHint || c==null)return;
+        if(PetDancePad.Names.Length==0){
+            chooseSong.interactable=level.interactable=play.interactable=rewind.interactable=false;
+            SetText(chooseSong.GetComponentInChildren<Text>(),"尚未导入曲包");
+            SetText(padStatus,"请先导入五首曲包");
+            return;
+        }
         bool active=g.State==PadState.Playing,paused=g.State==PadState.Paused,done=g.State==PadState.Result,select=g.State==PadState.Select;
         chooseSong.interactable=level.interactable=select || done;
         SetText(chooseSong.GetComponentInChildren<Text>(),PetDancePad.Names[g.Song]+"  ›");
